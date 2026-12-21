@@ -1,0 +1,169 @@
+ASSUMPTIONS LOG: Navion flight dynamics and control
+===================================================
+
+Started 20 December 2026. Last updated 20 December 2026.
+
+Values marked [check] have not yet been confirmed against an official
+source. Remove the mark once checked.
+
+
+1. SOURCED DATA
+---------------
+
+1.1 Main aircraft data source
+    Teper, G. L., "Aircraft Stability and Control Data," NASA CR 96008
+    (Systems Technology, Inc. Technical Report 176 1), April 1969.
+    Navion section: pp. 99 to 104. Appendices A (axes, symbols,
+    derivative definitions), B (axis transformations) and C (equations
+    of motion and transfer functions).
+    Copy used: https://jsbsim.sourceforge.net/NASA_CR-96008.pdf
+    Note: Teper (p. 2) warns that some of the data may be early design
+    estimates and may not match the aircraft as flown. This is why the
+    flight test cross check in 1.5 matters.
+
+1.2 Nominal flight condition (Teper Table X A, p. 101)
+    Altitude                 0 ft (sea level)
+    Mach number              0.158
+    Speed of sound           1117 ft/s
+    True airspeed            176 ft/s
+    Air density              0.002378 slug/ft^3
+    Dynamic pressure         36.8 lb/ft^2
+    Trim angle of attack     0.6 deg (from the fuselage reference)
+    Flight path angle        0 deg (level flight)
+
+1.3 Geometry, mass and inertia (Teper Fig. X 1, p. 100, and
+    Table X A, p. 101)
+    Wing area S              184 ft^2 (see 2.1)
+    Span b                   33.4 ft
+    Mean chord c             5.7 ft
+    Weight W                 2750 lb
+    Mass m                   85.4 slug
+    CG                       29.5% MAC
+    Ix                       1048 slug ft^2
+    Iy                       3000 slug ft^2
+    Iz                       3530 slug ft^2
+    Ixz                      0
+
+1.4 Stability and control derivatives
+    Nondimensional: Teper Tables X B and X C, p. 101.
+    Dimensional: Teper Tables X D and X E, p. 102.
+    All values entered in data/raw/navion_teper1969.txt with page
+    numbers.
+
+1.5 Other sources for the same aircraft (not read yet)
+    Nelson, R. C., Flight Stability and Automatic Control, 2nd ed.,
+    McGraw Hill, 1998, Appendix B. Lists Teper and Heffley and Jewell
+    (NASA CR 2144, 1972) as sources. The Navion is only in Teper;
+    CR 2144 does not include it.
+    Seckel, E. and Morris, J. J., "The Stability Derivatives of the
+    Navion Aircraft Estimated by Various Methods and Derived from
+    Flight Test Data," FAA RD 71 6, January 1971 (DTIC AD0723779).
+    Suit, W. T., "Aerodynamic Parameters of the Navion Airplane
+    Extracted From Flight Data," NASA TN D 6643, March 1972.
+    Planned use: flight test cross check and the Monte Carlo spread.
+
+1.6 Requirements sources (the numbers live in docs/requirements.txt)
+    MIL F 8785C, Flying Qualities of Piloted Airplanes,
+    5 November 1980.
+    Moorhouse, D. J. and Woodcock, R. J., Background Information and
+    User Guide for MIL F 8785C, AFWAL TR 81 3109 (DTIC ADA119421).
+    MIL DTL 9490E, Flight Control Systems: Design, Installation and
+    Test of Piloted Aircraft, General Specification For (date to fill
+    in).
+    MIL HDBK 1797 for the Dryden turbulence model (not read yet).
+
+1.7 Published mode values (Teper Tables X F to X H, Delta rows,
+    p. 103). Read by eye 20 December 2026. Tables X G and X H give
+    the same lateral values.
+    Short period   zeta_sp = 0.6957    omega_sp = 3.6083 rad/s
+    Phugoid        zeta_p  = 0.0801    omega_p  = 0.2137 rad/s
+    Spiral         1/T_s   = 0.00876 1/s  (T_s = 114.2 s)
+    Roll           1/T_R   = 8.435 1/s    (T_R = 0.119 s)
+    Dutch roll     zeta_d  = 0.204     omega_d  = 2.385 rad/s
+    Derived: short period period 2.42 s, phugoid period 29.5 s,
+    Dutch roll period 2.69 s.
+    These are the Week 3 targets. Teper computed them from the
+    dimensional derivatives, which use S = 184 ft^2 (see 2.1).
+
+1.8 Consistency check of Teper's tables (20 December 2026)
+    With the p. A 9 formulas and S = 184 ft^2, all 20 dimensional
+    derivatives in Tables X D and X E were back calculated from the
+    nondimensional ones in Tables X B and X C. All match within
+    0.03%, which is rounding.
+    Cm_de is not in Table X B. Backed out from M_de = -11.1892
+    (Table X D, p. 102):
+      Cm_de = M_de * 2 Iy / (rho S c VTo^2) = -0.869 per rad
+    All derivatives are per rad. Rates are nondimensionalized as
+    q c / (2 V) for pitch and p b / (2 V), r b / (2 V) for roll and
+    yaw.
+
+1.9 Control surface limits [check]
+    FAA Aircraft Specification A 782, Revision 51, 18 March 2003,
+    "Control surface movements": elevator 30 deg up, 20 deg down;
+    aileron 25 deg up, 17 deg down; rudder 23 deg right, 17 deg left;
+    flaps 45 deg down. Get the official copy from FAA DRS and cite
+    the page.
+
+
+2. OPEN QUESTIONS
+-----------------
+
+2.1 Wing area (CLOSED 20 December 2026): Teper Fig. X 1 (p. 100)
+    gives S = 184 ft^2, Table X A (p. 101) gives 180 ft^2. Back
+    calculated with the formulas on p. A 9:
+      Mq:  S = 180 gives -2.0315, S = 184 gives -2.0767
+           (Table X D: -2.0767)
+      Lp': S = 180 gives -8.220,  S = 184 gives -8.402
+           (Table X E: -8.402)
+    S = 184 matches exactly. S = 180 is 2.17% low on both, which is
+    the ratio 180/184. Decision: use S = 184 ft^2. Table X A is
+    treated as a typo.
+
+2.2 Published mode values (CLOSED 20 December 2026): read from
+    Teper p. 103, see 1.7.
+
+2.3 Configuration: Teper does not state flaps, gear or power setting
+    for the nominal condition (checked pp. 99 to 104).
+
+2.4 Thrust (partly answered 20 December 2026): Teper's Xu = -0.0451
+    equals the drag only value, -rho S VTo CD / m, so his p. 103
+    modes assume thrust does not change with airspeed. To match them,
+    the simulator starts with thrust constant with airspeed. A
+    propeller model is a later upgrade. Still open: the throttle
+    model. Trim thrust equals drag, CD qbar S = about 339 lb.
+
+2.5 Control surface limits (CLOSED 20 December 2026): see 1.9.
+    Still open: which Navion model on A 782 matches Teper's 2750 lb
+    airplane.
+
+2.6 Units: Teper uses ft, slug and lb. Decide whether to keep English
+    units or convert to SI once when the data is loaded.
+
+2.7 Sign convention of the Delta factors on p. 103: check in
+    Appendix C (p. C 1 onward) that a positive 1/T means a stable
+    root. If so, the spiral mode is convergent.
+
+
+3. MODELING ASSUMPTIONS
+-----------------------
+
+3.1 Flight phase (decided 20 December 2026): the Teper nominal
+    condition is treated as cruise. The Navion is a Class I airplane
+    (small and light), so the requirements use Class I, Flight Phase
+    Category B, Level 1 limits from MIL F 8785C (para 1.3 and 1.4,
+    pages to fill in). Reason: level, unaccelerated flight with no
+    configuration given reads as cruise, and cruise is where an
+    altitude and heading autopilot does its work.
+
+3.2 Derivatives Teper does not give (CL_q, CY_p, CY_r) are set to
+    zero. His tables have no values for them, so his p. 103 modes
+    cannot include them. Check their effect later in the Monte Carlo.
+
+3.3 Axes (decided 20 December 2026): the simulator's body axes are
+    Teper's body fixed stability axes (x along the trim velocity at
+    the nominal condition, then fixed to the airplane). In these axes
+    trim alpha = 0, trim CL = 0.41 and Ixz = 0, and Teper's
+    derivatives apply with no conversion. Angle of attack in the
+    simulator is measured from the trim flight path, not the fuselage
+    reference line, which is 0.6 deg away (Table X A). Rotating to
+    geometric body axes would give Ixz of about 26 slug ft^2.
