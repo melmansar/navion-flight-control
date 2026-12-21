@@ -1,5 +1,5 @@
-numpy
-scipy
-matplotlib
-control
-pytest
+numpy==2.2.4
+scipy==1.16.3
+matplotlib==3.10.1
+control==0.10.2
+pytest==9.1.1
