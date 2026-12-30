@@ -62,7 +62,7 @@ source. Remove the mark once checked.
     Extracted From Flight Data," NASA TN D 6643, March 1972.
     Planned use: flight test cross check and the Monte Carlo spread.
 
-1.6 Requirements sources (the numbers live in docs/requirements.txt)
+1.6 Requirements sources (the numbers live in docs/system-requirements.txt)
     MIL F 8785C, Flying Qualities of Piloted Airplanes,
     5 November 1980.
     Moorhouse, D. J. and Woodcock, R. J., Background Information and
@@ -104,6 +104,10 @@ source. Remove the mark once checked.
     flaps 45 deg down. Get the official copy from FAA DRS and cite
     the page.
 
+1.10 Teper's modes check (30 December 2026): eigenvalues computed
+     from the Table X D and X E derivatives reproduce the p. 103 mode
+     values within 0.11 percent (largest difference: zeta_p, 0.0802
+     vs 0.0801). Teper's tables are consistent with each other.
 
 2. OPEN QUESTIONS
 -----------------
@@ -139,9 +143,10 @@ source. Remove the mark once checked.
 2.6 Units: Teper uses ft, slug and lb. Decide whether to keep English
     units or convert to SI once when the data is loaded.
 
-2.7 Sign convention of the Delta factors on p. 103: check in
-    Appendix C (p. C 1 onward) that a positive 1/T means a stable
-    root. If so, the spiral mode is convergent.
+2.7 Sign convention of the Delta factors (CLOSED 30 December 2026):
+    the spiral and roll eigenvalues computed from Teper's derivatives
+    are -0.00875 and -8.435 1/s. So a positive 1/T on p. 103 means a
+    stable root, and the spiral mode is convergent.
 
 
 3. MODELING ASSUMPTIONS
@@ -167,3 +172,37 @@ source. Remove the mark once checked.
     simulator is measured from the trim flight path, not the fuselage
     reference line, which is 0.6 deg away (Table X A). Rotating to
     geometric body axes would give Ixz of about 26 slug ft^2.
+
+3.4 Stability margins (decided 30 December 2026): "mode frequency"
+    in [9490E] Table III is taken as each loop's gain crossover
+    frequency. The spec does not define it more exactly.
+
+3.5 Rigid airplane: no flexible (aeroelastic) modes are modeled, so
+    only the two rigid body rows of [9490E] Table III apply.
+
+3.6 One CG and weight only (Teper's 29.5% MAC, 2750 lb). [9490E]
+    3.1.3.6.1 asks for margins at the most adverse CG and mass; this
+    is not checked and is stated as a limitation.
+
+3.7 Trim lift coefficient: Teper's CL = 0.41 is rounded. Level flight
+    needs W / (qbar S) = 2750 / (36.83 x 184) = 0.406. The trim
+    solver is left to find it, which gives an angle of attack of
+    about -0.05 deg in our axes and moves the phugoid by about 0.5
+    percent from Teper's values.
+
+3.8 Autopilot criticality: treated as a noncritical control under
+    [9490E], since a failure lets the pilot take over without risk
+    to the flight. This sets the turbulence exceedance probability
+    at 1e-2 (Table IV). Confirm the definition of noncritical in
+    [9490E].
+
+3.9 Altitude for turbulence: 500 ft above ground, the lowest normal
+    flight row in [9490E] Table V. The aerodynamic data stays at sea
+    level; air density at 500 ft is about 1.5 percent lower, which is
+    ignored.
+
+3.10 Sensors (decided 30 December 2026): three axis gyros and
+     accelerometers (IMU), GPS (position and velocity), barometric
+     altimeter, magnetometer (heading) and pitot (airspeed). Noise
+     and bias values are to be taken from public datasheets of real
+     parts and cited, set before Week 6.

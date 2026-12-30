@@ -1,0 +1,499 @@
+REQUIREMENTS: Navion flight dynamics and control
+================================================
+
+Started 30 December 2026.
+
+Scope: autopilot for the Navion at Teper's nominal condition (sea
+level, 176 ft/s, level flight), treated as cruise. Class I airplane,
+Flight Phase Category B, Level 1 targets (assumptions log 3.1).
+
+Every number below was set before any results. Numbers are not
+changed after results come in. If one ever has to change, the old
+value stays in this file with the reason.
+
+Sources:
+  [8785C] MIL F 8785C, Flying Qualities of Piloted Airplanes,
+          5 November 1980.
+  [9490E] MIL DTL 9490E, Flight Control Systems: Design, Installation
+          and Test of Piloted Aircraft, General Specification For,
+          22 April 2008.
+
+Verification methods:
+  Analysis      computed from the linear model (eigenvalues, margins)
+  Simulation    shown in a nonlinear time simulation
+  Monte Carlo   pass rate over randomized runs (group 6)
+
+Groups and when they are checked:
+  1  Simulator checks           Weeks 1 and 2
+  2  Open loop model match      Week 3
+  3  Handling qualities         Weeks 4 and 5
+  4  Autopilot performance      Weeks 4 and 5
+  5  Stability margins          Weeks 4 and 5
+  6  Robustness                 Week 6
+  7  Estimator                  Week 6
+
+GROUP 1: SIMULATOR CHECKS
+-------------------------
+
+These check the simulator code before any controller is built. All
+tolerances in this group are our choice. Each requirement becomes an
+automated test in tests/.
+
+R1.1  Straight flight with no forces
+Requirement: With gravity, aerodynamics and thrust turned off,
+  starting at 176 ft/s, wings level, with zero rotation rates, after
+  60 s the speed shall be unchanged within 1e-6 ft/s, the attitude
+  within 1e-6 rad, and the position shall lie on the starting
+  straight line within 1e-3 ft.
+Rationale: With no forces, the airplane must fly in a straight line
+  at constant speed. Any error here is a coding or integration bug.
+Verification: Simulation (automated test).
+Status: Open.
+
+R1.2  Rotation with no moments
+Requirement: With all forces and moments turned off and nonzero
+  starting rotation rates, the angular momentum seen from the ground
+  and the rotational kinetic energy shall stay constant within
+  1e-6 relative over 60 s.
+Rationale: Checks the rotation equations and the attitude update on
+  their own, without any aerodynamics.
+Verification: Simulation (automated test).
+Status: Open.
+
+R1.3  Free fall
+Requirement: With gravity only, starting from rest, after 10 s the
+  vertical speed shall equal g t and the height lost shall equal
+  g t^2 / 2, both within 1e-6 relative.
+Rationale: Checks that gravity acts in the right direction with the
+  right size.
+Verification: Simulation (automated test).
+Status: Open.
+
+R1.4  Trim
+Requirement: At Teper's nominal condition, the trim solver shall find
+  angle of attack, elevator and thrust such that every state
+  derivative is below 1e-8 (in ft/s^2 and rad/s^2). The trimmed
+  values shall match a hand calculation (lift equals weight, pitching
+  moment equals zero, thrust equals drag) within 1 percent.
+Rationale: Every later step starts from trim. Expected angle of
+  attack is about -0.05 deg in our axes (assumptions log 3.7).
+Verification: Simulation (automated test).
+Status: Open.
+
+R1.5  Small control steps
+Requirement: For a 1 deg step on each control (elevator, aileron,
+  rudder) from trim, the nonlinear simulator's response over the
+  first 20 s shall match a linear model built directly from Teper's
+  Tables X D and X E within 5 percent of each response's peak value.
+Rationale: For small inputs, the nonlinear and linear responses
+  should nearly agree. A larger gap points to a wrong axis, sign or
+  unit.
+Verification: Simulation (automated test).
+Status: Open.
+
+R1.6  Time step
+Requirement: Halving the time step (or making the integrator
+  tolerance 10 times tighter) shall change every state by less than
+  0.1 percent over a 60 s run.
+Rationale: Shows the results come from the physics, not from the
+  numerical method.
+Verification: Simulation (automated test).
+Status: Open.
+
+
+GROUP 2: OPEN LOOP MODEL MATCH
+------------------------------
+
+These check the simulator against Teper's published modes. Passing
+shows the equations and code are right. It does not show that
+Teper's numbers match the real airplane; that is the flight test
+comparison in group 6.
+
+R2.1  Longitudinal modes
+Requirement: Linearizing the nonlinear simulator at trim shall give
+  zeta_sp, omega_sp, zeta_p and omega_p each within 2 percent of
+  Teper Table X F, p. 103.
+Rationale: Teper's own derivatives reproduce his modes within 0.11
+  percent (assumptions log 1.10). Trimming exactly moves the phugoid
+  by about 0.5 percent (log 3.7). 2 percent leaves room for that and
+  for numerical linearization, while most coding mistakes (a wrong
+  sign, a missing term) move a mode by far more than 2 percent.
+Verification: Analysis.
+Status: Open.
+
+R2.2  Lateral modes
+Requirement: Linearizing the nonlinear simulator at trim shall give
+  1/T_s, 1/T_R, zeta_d and omega_d each within 2 percent of Teper
+  Tables X G and X H, p. 103.
+Rationale: Same as R2.1.
+Verification: Analysis.
+Status: Open.
+
+GROUP 3: HANDLING QUALITIES
+---------------------------
+
+These apply to the airplane with the stability augmentation on and
+the autopilot hold modes off, as a pilot would fly it. The bare
+Navion already meets all of them (values from Teper p. 103), so the
+job of this group is to make sure the augmentation does not make the
+airplane worse.
+
+R3.1  Short period damping
+Requirement: The short period damping ratio shall be between 0.30
+  and 2.00.
+Source: [8785C] 3.2.2.1.2, Table IV, p. 13 (Category B, Level 1).
+Rationale: Too little damping makes the nose bob after a pitch input;
+  too much makes the response sluggish.
+Bare Navion: 0.696.
+Verification: Analysis.
+Status: Open.
+
+R3.2  Short period frequency
+Requirement: The short period frequency shall satisfy
+  0.085 <= omega_sp^2 / (n/alpha) <= 3.6.
+Source: [8785C] 3.2.2.1.1, Figure 2, pp. 13 and 15 (Category B,
+  Level 1).
+Rationale: Links how fast the nose responds to how much g the pilot
+  gets per degree of angle of attack (n/alpha).
+Bare Navion: n/alpha = 10.93 g/rad, ratio = 1.19.
+Verification: Analysis.
+Status: Open.
+
+R3.3  Phugoid damping
+Requirement: The phugoid damping ratio shall be at least 0.04.
+Source: [8785C] 3.2.1.2, p. 12 (Level 1).
+Rationale: The phugoid is the slow trade between speed and altitude;
+  it must die out on its own, even if slowly.
+Bare Navion: 0.080.
+Verification: Analysis.
+Status: Open.
+
+R3.4  Dutch roll
+Requirement: The Dutch roll damping ratio shall be at least 0.08,
+  damping ratio times frequency at least 0.15 rad/s, and frequency
+  at least 0.4 rad/s.
+Source: [8785C] 3.3.1.1, Table VI, p. 22 (Category B, Level 1).
+  If omega_d^2 |phi/beta|_d is above 20, the minimum damping ratio
+  times frequency goes up as given under Table VI.
+Rationale: Dutch roll is the side to side wobble with yaw and roll
+  together; poorly damped, it is tiring and hard to aim.
+Bare Navion: 0.204, 0.487 rad/s, 2.385 rad/s. |phi/beta|_d not yet
+  known (Week 3).
+Verification: Analysis.
+Status: Open.
+
+R3.5  Roll mode
+Requirement: The roll mode time constant shall be no more than
+  1.4 s.
+Source: [8785C] 3.3.1.2, Table VII, p. 23 (Category B, Level 1).
+Rationale: Sets how quickly the roll rate builds after an aileron
+  input.
+Bare Navion: 0.119 s.
+Verification: Analysis.
+Status: Open.
+
+R3.6  Spiral
+Requirement: After a bank disturbance of up to 20 deg, the time for
+  the bank angle to double shall be at least 20 s. A convergent
+  spiral meets this.
+Source: [8785C] 3.3.1.3, Table VIII, p. 23 (Category B, Level 1).
+Rationale: A fast divergent spiral makes the airplane roll off into
+  a steepening turn if left alone.
+Bare Navion: convergent, T_s = 114 s, if Teper's sign convention is
+  confirmed (assumptions log 2.7).
+Verification: Analysis.
+Status: Open.
+
+GROUP 4: AUTOPILOT PERFORMANCE
+------------------------------
+
+These apply with the autopilot engaged. [9490E] 3.1.2 (p. 10) says
+they apply in smooth air unless stated otherwise, and that they
+include sensor error. So each one is checked twice: first with
+perfect sensors (Weeks 4 and 5), then again with the sensor models
+from Week 6. A requirement only counts as passed after the second
+check. The turbulence for the RMS limits is defined in group 6.
+
+R4.1  Damping of autopilot modes
+Requirement: Every closed loop mode controlled by the autopilot
+  shall have a damping ratio of at least 0.3.
+Source: [9490E] 3.1.2, p. 10.
+Rationale: A lightly damped autopilot overshoots and rings after
+  every command or gust.
+Verification: Analysis.
+Status: Open.
+
+R4.2  Pitch attitude hold
+Requirement: With wings level, the autopilot shall hold pitch
+  attitude within 0.5 deg of the reference in smooth air, reaching
+  that accuracy within 5 s of engagement after a 5 deg pitch
+  disturbance. In turbulence, the RMS pitch error shall not exceed
+  5 deg.
+Source: [9490E] 3.1.2.1, p. 10 (Class I).
+Rationale: Standard attitude hold accuracy for piloted aircraft.
+Verification: Simulation (smooth air), Monte Carlo (turbulence).
+Status: Open.
+
+R4.3  Roll attitude hold
+Requirement: The autopilot shall hold roll attitude within 1.0 deg
+  of the reference in smooth air, reaching that accuracy within 5 s
+  of engagement after a 5 deg roll disturbance. In turbulence, the
+  RMS roll error shall not exceed 10 deg.
+Source: [9490E] 3.1.2.1, p. 10 (Class I).
+Rationale: Standard attitude hold accuracy for piloted aircraft.
+Verification: Simulation (smooth air), Monte Carlo (turbulence).
+Status: Open.
+
+R4.4  Heading hold
+Requirement: The autopilot shall hold heading within 0.5 deg of the
+  reference in smooth air. In turbulence, the RMS heading error shall
+  not exceed 5 deg.
+Source: [9490E] 3.1.2.2, p. 10.
+Rationale: Needed to fly a route between waypoints.
+Verification: Simulation (smooth air), Monte Carlo (turbulence).
+Status: Open.
+
+R4.5  Heading select
+Requirement: The autopilot shall turn through the smallest angle to a
+  selected heading and then hold it to R4.4. Overshoot shall not
+  exceed 1.5 deg. Roll rate shall not exceed 10 deg/s, roll
+  acceleration shall not exceed 5 deg/s^2, and bank angle shall not
+  exceed 20 deg.
+Source: [9490E] 3.1.2.3, p. 10 (Class I, flaps up). The 20 deg bank
+  limit is our choice; the spec leaves it to the designer.
+Rationale: A standard rate turn (3 deg/s) at 176 ft/s needs about
+  16 deg of bank, so a 20 deg limit gives a normal turn rate with
+  margin, well away from the stall.
+Verification: Simulation.
+Status: Open.
+
+R4.6  Altitude hold
+Requirement: When engaged at a climb or descent rate below
+  2000 ft/min, the autopilot shall capture the altitude at engagement
+  and hold it within 30 ft with wings level (bank 0 to 1 deg),
+  reaching that accuracy within 30 s. Incremental normal acceleration
+  shall not exceed 0.2 g. Any oscillation left within the limit shall
+  have a period of at least 20 s.
+Source: [9490E] 3.1.2.5 and Table I, pp. 11 and 12 (Class I, 0 to
+  30,000 ft).
+Rationale: Standard altitude hold accuracy. The 0.2 g cap keeps the
+  capture smooth.
+Verification: Simulation.
+Status: Open.
+
+R4.7  Airspeed hold
+Requirement: The autopilot shall hold indicated airspeed within 5 kt
+  of the reference. Any oscillation left within the limit shall have
+  a period of at least 20 s.
+Source: [9490E] 3.1.2.7, p. 12. The spec allows 5 kt or 2 percent,
+  whichever is greater; 2 percent of 104 kt is only 2.1 kt, so 5 kt
+  applies.
+Rationale: Needs the throttle model, which is still open
+  (assumptions log 2.4).
+Verification: Simulation.
+Status: Open.
+
+R4.8  Coordination in steady turns
+Requirement: In steady banked turns up to the R4.5 bank limit,
+  sideslip shall not exceed 2 deg and lateral acceleration at the CG
+  shall not exceed 0.03 g.
+Source: [9490E] 3.1.2.4.1, p. 11.
+Rationale: A coordinated turn has no sideways push on the occupants.
+Verification: Simulation.
+Status: Open.
+
+R4.9  Coordination in straight and level flight
+Requirement: In straight and level flight, sideslip shall stay
+  within 1 deg and lateral acceleration at the CG within 0.02 g.
+Source: [9490E] 3.1.2.4.3, p. 11. The spec wording ("whichever is
+  lower") is unclear, so both limits are applied, which is the
+  stricter reading.
+Rationale: The airplane should fly straight, not crabbed.
+Verification: Simulation.
+Status: Open.
+
+R4.10  Lateral acceleration while rolling
+Requirement: While rolling from one bank angle to the other at
+  constant altitude, at the autopilot's maximum roll rate, lateral
+  acceleration at the CG shall stay within 0.1 g.
+Source: [9490E] 3.1.2.4.2, p. 11 (roll rate capability up to
+  30 deg/s, since R4.5 limits roll rate to 10 deg/s).
+Rationale: Keeps rolls coordinated, not just steady turns.
+Verification: Simulation.
+Status: Open.
+
+R4.11  Residual oscillations
+Requirement: In steady flight, oscillations caused by the autopilot
+  shall not exceed 0.04 g vertical or 0.02 g lateral, peak to peak,
+  at the CG.
+Source: [9490E] 3.1.3.8, p. 27. The spec says at every crew and
+  passenger station; the CG is used as a simplification.
+Rationale: Stops small, steady wobbles, for example from sensor
+  noise, from shaking the airplane.
+Verification: Simulation, with sensor models.
+Status: Open.
+
+GROUP 5: STABILITY MARGINS
+--------------------------
+
+Source for the whole group: [9490E] 3.1.3.6 and 3.1.3.6.1,
+Table III, p. 21, column VoMIN to VoMAX (normal flight speeds).
+Each loop is checked one at a time: that loop is broken while all
+other loops stay closed at their nominal gains, as 3.1.3.6.1
+requires. "Mode frequency" in Table III is taken to mean the loop's
+crossover frequency (assumptions log 3.4).
+
+R5.1  Margins for loops faster than 0.06 Hz
+Requirement: Every autopilot or augmentation loop with a crossover
+  frequency above 0.06 Hz shall have a gain margin of at least 6 dB
+  (gain multiplied by 2 or by 0.5) and a phase margin of at least
+  45 deg.
+Source: [9490E] Table III, p. 21, row 0.06 Hz < fM < first
+  aeroelastic mode.
+Rationale: Covers the airplane or hardware differing from the model,
+  for example the elevator being more or less effective than Teper's
+  numbers, or extra lag in a sensor or actuator.
+Verification: Analysis (Bode or Nyquist of each broken loop).
+Status: Open.
+
+R5.2  Margins for loops slower than 0.06 Hz
+Requirement: Every loop with a crossover frequency below 0.06 Hz
+  shall have a gain margin of at least 4.5 dB (gain multiplied by
+  1.68 or by 0.60) and a phase margin of at least 30 deg.
+Source: [9490E] Table III, p. 21, row fM < 0.06.
+Rationale: Slow outer loops such as altitude and airspeed hold may
+  fall here. The Navion's phugoid is at 0.034 Hz.
+Verification: Analysis.
+Status: Open.
+
+R5.3  Margins with nonlinear effects
+Requirement: In the nonlinear simulation, with actuator limits
+  included, multiplying any one loop's gain by its R5.1 or R5.2
+  factors (both up and down) shall not cause an instability or an
+  oscillation larger than the R4.11 limits.
+Source: [9490E] 3.1.3.6 (analysis must include major
+  nonlinearities) and 3.1.3.6.1 (no oscillations above 3.1.3.8).
+Rationale: The margins in R5.1 and R5.2 come from the linear model,
+  which ignores things like surface deflection limits. This checks
+  that they still hold on the real simulator.
+Verification: Simulation.
+Status: Open.
+
+GROUP 6: ROBUSTNESS
+-------------------
+
+These check that the design still works when the airplane and the
+air are not what the model assumes. Numbers marked "set before
+Week 6" must be fixed, with sources, before the first Monte Carlo
+run, and not changed after.
+
+R6.1  Turbulence
+Requirement: Turbulence shall be modeled with the Dryden form, with
+  an RMS vertical gust intensity of 6.6 ft/s, flying at 500 ft above
+  ground. Longitudinal and lateral intensities and the scale lengths
+  shall come from [8785C] 3.7.2, p. 48 (set before Week 6).
+Source: [8785C] 3.7.1, p. 45 (Dryden form allowed). [9490E]
+  3.1.3.7.1, Table IV, p. 23 (noncritical control, exceedance
+  probability 1e-2) and Table V, p. 25 (normal flight, 500 ft, 1e-2:
+  6.6 ft/s).
+Rationale: This is the turbulence level that the group 4 RMS limits
+  refer to. The autopilot is treated as a noncritical control
+  (assumptions log 3.8).
+Verification: Simulation (the generated gusts are checked against
+  the target RMS).
+Status: Open.
+
+R6.2  Parameter spread
+Requirement: Each aerodynamic derivative shall be varied at random
+  within a spread based on the Seckel and Morris comparison of
+  estimated and flight test derivatives (set before Week 6). Until
+  then, the placeholder is plus or minus 20 percent, uniform, from
+  the project plan.
+Source: Seckel and Morris, FAA RD 71 6, 1971 (not read yet).
+Rationale: The spread should reflect how wrong estimated derivatives
+  really are, not a round number.
+Verification: Analysis (the spread is documented with its source).
+Status: Open.
+
+R6.3  Number of runs
+Requirement: The Monte Carlo set shall have at least 500 runs, with
+  a fixed random seed.
+Rationale: With 500 runs, a pass rate near 95 percent is known to
+  about plus or minus 2 percentage points (95 percent confidence).
+  The fixed seed makes every result repeatable.
+Verification: Monte Carlo.
+Status: Open.
+
+R6.4  Pass rate
+Requirement: At least 95 percent of the runs shall meet every
+  requirement in groups 3, 4 and 5. Every failing run shall be
+  explained.
+Rationale: Our choice. A high bar that still allows a few extreme
+  combinations at the edges of the spread. Explaining the failures
+  matters more than the number itself.
+Verification: Monte Carlo.
+Status: Open.
+
+R6.5  Flight test derivatives
+Requirement: The autopilot, unchanged, shall be run on the flight
+  test derivative set (Seckel and Morris or Suit, whichever gives a
+  complete set) and shall meet groups 3, 4 and 5. The differences
+  between those modes and Teper's shall be reported.
+Rationale: Checks the design against the real airplane, not only
+  against Teper's estimates. If no complete flight test set exists,
+  this becomes a partial comparison and is stated as such.
+Verification: Analysis and Simulation.
+Status: Open.
+
+GROUP 7: ESTIMATOR
+------------------
+
+The Kalman filter combines the simulated sensors (assumptions log
+3.10) into one best estimate of the airplane's state, which the
+autopilot then uses. All errors are measured against the true state
+from the simulator. Numbers in this group are our choice.
+
+R7.1  Autopilot on estimated states
+Requirement: With the sensor models on and the autopilot using the
+  Kalman filter's estimates, every group 4 requirement shall be met,
+  measured against the true state.
+Rationale: This is the second check that [9490E] 3.1.2 requires
+  ("include sensor error").
+Verification: Simulation and Monte Carlo.
+Status: Open.
+
+R7.2  Error budget
+Requirement: In smooth air, the steady estimation error (mean over a
+  60 s window) shall be no more than half of each group 4 accuracy
+  limit: pitch and heading 0.25 deg, roll 0.5 deg, altitude 15 ft,
+  airspeed 2.5 kt.
+Rationale: Splits each accuracy budget evenly between estimation and
+  control, so neither one can use it all up. Example: if the filter
+  is 15 ft off, the controller still has 15 ft to work with.
+Verification: Simulation.
+Status: Open.
+
+R7.3  Filter consistency
+Requirement: For each estimated state, the actual estimation error
+  shall stay inside the filter's own 3 sigma bound for at least 99
+  percent of samples over a 300 s run.
+Rationale: The filter uses its own uncertainty to decide how much
+  to trust each sensor. If it thinks it is more accurate than it
+  is, it starts ignoring good measurements. In real flight the true
+  error is unknown, so the filter's uncertainty has to be honest.
+Verification: Simulation.
+Status: Open.
+
+R7.4  GPS dropout
+Requirement: In straight and level cruise with heading and altitude
+  hold engaged, with GPS lost for 60 s, the autopilot shall stay
+  engaged and keep meeting R4.4 and R4.6. Position error growth
+  during the dropout shall be reported. Within 30 s after GPS
+  returns, the position error shall drop back to no more than twice
+  its RMS from before the dropout.
+Rationale: Shows the estimator degrades gracefully when a sensor
+  fails, and recovers once it returns. Heading and altitude do not
+  need GPS (magnetometer and barometric altimeter), but position
+  does.
+Verification: Simulation.
+Status: Open.
