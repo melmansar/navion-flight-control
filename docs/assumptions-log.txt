@@ -140,8 +140,12 @@ source. Remove the mark once checked.
     Still open: which Navion model on A 782 matches Teper's 2750 lb
     airplane.
 
-2.6 Units: Teper uses ft, slug and lb. Decide whether to keep English
-    units or convert to SI once when the data is loaded.
+2.6 Units (CLOSED 30 December 2026): English units throughout (ft,
+    slug, lb, s; angles in rad inside the code, deg only for input
+    and output). Reason: Teper's data and almost every limit in
+    [9490E] (ft, kt, ft/s) are in English units, so every check is
+    direct with no conversion step. Project 1 used SI; this is
+    stated in the README.
 
 2.7 Sign convention of the Delta factors (CLOSED 30 December 2026):
     the spiral and roll eigenvalues computed from Teper's derivatives
