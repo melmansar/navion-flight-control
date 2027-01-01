@@ -210,3 +210,10 @@ source. Remove the mark once checked.
      altimeter, magnetometer (heading) and pitot (airspeed). Noise
      and bias values are to be taken from public datasheets of real
      parts and cited, set before Week 6.
+
+3.11 Attitude (decided 1 January 2027): Euler angles in 3 2 1 order
+     (heading, then pitch, then bank). The attitude equations divide
+     by cos(theta) and fail at 90 deg pitch. Acceptable because the
+     cruise autopilot (20 deg bank limit, small pitch changes) stays
+     far from it. Test cases, including R1.2, are chosen to stay well
+     away from 90 deg pitch.
