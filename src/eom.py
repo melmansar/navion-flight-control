@@ -29,12 +29,13 @@ def equations_of_motion(state, forces, moments, params):
     X, Y, Z = forces
     L, M, N = moments
     m, Ix, Iy, Iz = params["m"], params["Ix"], params["Iy"], params["Iz"]
+    g = params.get("g", G)
 
     # 1. Forces -> change in velocity (include gravity, G)
 
-    u_dot = r*v - q*w + X/m - G*np.sin(theta)
-    v_dot = p*w - r*u + Y/m + G*np.cos(theta)*np.sin(phi)
-    w_dot = q*u - p*v + Z/m + G*np.cos(theta)*np.cos(phi)
+    u_dot = r*v - q*w + X/m - g*np.sin(theta)
+    v_dot = p*w - r*u + Y/m + g*np.cos(theta)*np.sin(phi)
+    w_dot = q*u - p*v + Z/m + g*np.cos(theta)*np.cos(phi)
 
     # 2. Moments -> change in rotation rates (Ixz = 0)
 
@@ -50,17 +51,16 @@ def equations_of_motion(state, forces, moments, params):
 
     # 4. Velocity -> change in position (body axes to north, east, down;
     #    altitude rate is minus the down rate)
-    # TODO: x_N_dot, y_E_dot, h_dot
 
     x_N_dot = (u*np.cos(theta)*np.cos(psi) + 
                v*(np.sin(phi)*np.sin(theta)*np.cos(psi) - np.cos(phi)*np.sin(psi)) + 
                w*(np.cos(phi)*np.sin(theta)*np.cos(psi) + np.sin(phi)*np.sin(psi)))
     y_E_dot = (u*np.cos(theta)*np.sin(psi) + 
-                   v*(np.sin(phi)*np.sin(theta)*np.sin(psi) + np.cos(phi)*np.cos(psi)) + 
-                   w*(np.cos(phi)*np.sin(theta)*np.sin(psi) - np.sin(phi)*np.cos(psi)))
+               v*(np.sin(phi)*np.sin(theta)*np.sin(psi) + np.cos(phi)*np.cos(psi)) + 
+               w*(np.cos(phi)*np.sin(theta)*np.sin(psi) - np.sin(phi)*np.cos(psi)))
     z_D_dot = -u*np.sin(theta) + v*np.sin(phi)*np.cos(theta) + w*np.cos(phi)*np.cos(theta)
     h_dot = -z_D_dot
-    
+
     return np.array([u_dot, v_dot, w_dot,
                      p_dot, q_dot, r_dot,
                      phi_dot, theta_dot, psi_dot,
